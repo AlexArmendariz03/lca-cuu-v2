@@ -54,6 +54,15 @@ const scheduleItems: ScheduleItem[] = [
   { day: "Sábado", time: "7:00 PM", name: "Conciertos", note: "Jóvenes y comunidad" },
 ];
 
+/** Cambiar a `true` para volver a mostrar las tarjetas de próximos eventos. */
+const SHOW_UPCOMING_EVENTS = false;
+
+const eventsTeaserPhotos = [
+  { src: "/galeria/conciertos/concierto-03.jpg", alt: "Concierto de sábado en La Casa del Alfarero" },
+  { src: "/galeria/eventos/evento-14.jpg", alt: "Jóvenes reunidos en un evento especial" },
+  { src: "/galeria/eventos/evento-07.jpg", alt: "Actividad al aire libre con la congregación" },
+];
+
 const upcomingEvents: UpcomingEvent[] = [
   { name: "Rally de jóvenes: Sin titubear", photo: "/eventos/evento-1.jpg", date: "13 Nov" },
   { name: "Día de avivamiento: Un cambio es posible", photo: "/eventos/evento-2.png", date: "15 Nov" },
@@ -493,6 +502,58 @@ export default function HomePage({ galleryAlbums }: { galleryAlbums: GalleryAlbu
         </div>
       </section>
 
+      {!SHOW_UPCOMING_EVENTS ? (
+        <section id="eventos" className="px-6 py-24 lg:px-8">
+          <div
+            className="mx-auto grid max-w-7xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-blue-950 via-blue-950 to-blue-900 shadow-2xl shadow-blue-950/20 lg:grid-cols-[1fr_1.15fr]"
+            data-aos="fade-up-blur"
+          >
+            <div className="flex flex-col justify-center p-8 text-white sm:p-12">
+              <p className="text-sm font-black uppercase tracking-[0.28em] text-red-300">Agenda especial</p>
+              <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl md:text-5xl">
+                Algo nuevo se está preparando.
+              </h2>
+              <p className="mt-6 max-w-md text-lg text-blue-100">
+                Muy pronto anunciaremos nuevos conciertos, conferencias y actividades especiales. Mientras tanto,
+                te esperamos cada semana en nuestros servicios.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a
+                  href="#servicios"
+                  className="rounded-full bg-red-600 px-6 py-3 text-sm font-black uppercase tracking-[0.12em] text-white shadow-lg shadow-red-950/30 transition hover:bg-red-500"
+                >
+                  Ver horarios
+                </a>
+                <a
+                  href="#galeria"
+                  className="rounded-full border border-white/30 px-6 py-3 text-sm font-black uppercase tracking-[0.12em] text-white transition hover:bg-white/10"
+                >
+                  Ver galería
+                </a>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 p-2 sm:gap-3 sm:p-3">
+              {eventsTeaserPhotos.map((photo, index) => (
+                <div
+                  key={photo.src}
+                  className={`relative overflow-hidden rounded-[1.5rem] ${index === 0 ? "col-span-2 aspect-[16/8]" : "aspect-[4/3]"}`}
+                >
+                  <Image
+                    src={photo.src}
+                    alt={photo.alt}
+                    fill
+                    sizes="(min-width: 1024px) 30vw, 50vw"
+                    placeholder="blur"
+                    blurDataURL={BLUR_DATA_URL}
+                    className="object-cover transition duration-500 hover:scale-105"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : (
       <section id="eventos" className="px-6 py-24 lg:px-8">
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end" data-aos="fade-up-blur">
@@ -542,6 +603,7 @@ export default function HomePage({ galleryAlbums }: { galleryAlbums: GalleryAlbu
           </div>
         </div>
       </section>
+      )}
 
       <section id="conocenos" className="px-6 pb-10 pt-24 lg:px-8">
         <div className="mx-auto max-w-7xl">
