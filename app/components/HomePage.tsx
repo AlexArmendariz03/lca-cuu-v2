@@ -57,7 +57,13 @@ const scheduleItems: ScheduleItem[] = [
 /** Cambiar a `true` para volver a mostrar las tarjetas de próximos eventos. */
 const SHOW_UPCOMING_EVENTS = false;
 
-const eventsTeaserPhotos = [
+type TeaserPhoto = { src: string; alt: string };
+
+/** Cada cuánto se cambia una foto del banner de eventos (ms). */
+const TEASER_ROTATE_MS = 3500;
+const TEASER_ALBUMS = ["Conciertos", "Eventos especiales"];
+
+const eventsTeaserPhotos: TeaserPhoto[] = [
   { src: "/galeria/conciertos/concierto-03.jpg", alt: "Concierto de sábado en La Casa del Alfarero" },
   { src: "/galeria/eventos/evento-14.jpg", alt: "Jóvenes reunidos en un evento especial" },
   { src: "/galeria/eventos/evento-07.jpg", alt: "Actividad al aire libre con la congregación" },
@@ -110,6 +116,10 @@ export default function HomePage({ galleryAlbums }: { galleryAlbums: GalleryAlbu
   const [isAutoplayPaused, setIsAutoplayPaused] = useState(false);
   const [activeGallery, setActiveGallery] = useState<GalleryAlbum | null>(null);
   const [expandedPhoto, setExpandedPhoto] = useState<GalleryPhoto | null>(null);
+  const [teaserSlots, setTeaserSlots] = useState<{ current: TeaserPhoto; previous?: TeaserPhoto }[]>(() =>
+    eventsTeaserPhotos.map((photo) => ({ current: photo })),
+  );
+  const lastTeaserSlotRef = useRef(-1);
   const galleryTriggerRef = useRef<HTMLElement | null>(null);
   const galleryCloseButtonRef = useRef<HTMLButtonElement>(null);
   const photoCloseButtonRef = useRef<HTMLButtonElement>(null);
@@ -118,6 +128,39 @@ export default function HomePage({ galleryAlbums }: { galleryAlbums: GalleryAlbu
   const heroVideoRefs = useRef<(HTMLVideoElement | null)[]>([]);
 
   const isCarouselPaused = isHovering || isAutoplayPaused;
+
+  useEffect(() => {
+    if (SHOW_UPCOMING_EVENTS) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const pool: TeaserPhoto[] = galleryAlbums
+      .filter((album) => TEASER_ALBUMS.includes(album.title))
+      .flatMap((album) => album.photos)
+      .filter((photo): photo is GalleryPhoto & { src: string } => Boolean(photo.src))
+      .map((photo) => ({ src: photo.src, alt: photo.alt }));
+    if (pool.length <= eventsTeaserPhotos.length) return;
+
+    const slotCount = eventsTeaserPhotos.length;
+
+    const interval = window.setInterval(() => {
+      // Decide fuera del updater para que sea puro (StrictMode lo ejecuta dos veces en desarrollo).
+      const step = 1 + Math.floor(Math.random() * (slotCount - 1));
+      const slotIndex = (lastTeaserSlotRef.current + step + slotCount) % slotCount;
+      lastTeaserSlotRef.current = slotIndex;
+      const pick = Math.random();
+
+      setTeaserSlots((slots) => {
+        const shown = new Set(slots.map((slot) => slot.current.src));
+        const candidates = pool.filter((photo) => !shown.has(photo.src));
+        if (candidates.length === 0) return slots;
+
+        const next = candidates[Math.floor(pick * candidates.length)];
+        return slots.map((slot, index) => (index === slotIndex ? { current: next, previous: slot.current } : slot));
+      });
+    }, TEASER_ROTATE_MS);
+
+    return () => window.clearInterval(interval);
+  }, [galleryAlbums]);
 
   useEffect(() => {
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -534,19 +577,31 @@ export default function HomePage({ galleryAlbums }: { galleryAlbums: GalleryAlbu
             </div>
 
             <div className="grid grid-cols-2 gap-2 p-2 sm:gap-3 sm:p-3">
-              {eventsTeaserPhotos.map((photo, index) => (
+              {teaserSlots.map((slot, index) => (
                 <div
-                  key={photo.src}
-                  className={`relative overflow-hidden rounded-[1.5rem] ${index === 0 ? "col-span-2 aspect-[16/8]" : "aspect-[4/3]"}`}
+                  key={index}
+                  className={`group relative overflow-hidden rounded-[1.5rem] bg-blue-900 ${index === 0 ? "col-span-2 aspect-[16/8]" : "aspect-[4/3]"}`}
                 >
+                  {slot.previous ? (
+                    <Image
+                      key={`prev-${slot.previous.src}`}
+                      src={slot.previous.src}
+                      alt=""
+                      aria-hidden
+                      fill
+                      sizes="(min-width: 1024px) 30vw, 50vw"
+                      className="object-cover"
+                    />
+                  ) : null}
                   <Image
-                    src={photo.src}
-                    alt={photo.alt}
+                    key={slot.current.src}
+                    src={slot.current.src}
+                    alt={slot.current.alt}
                     fill
                     sizes="(min-width: 1024px) 30vw, 50vw"
                     placeholder="blur"
                     blurDataURL={BLUR_DATA_URL}
-                    className="object-cover transition duration-500 hover:scale-105"
+                    className={`object-cover transition-transform duration-500 group-hover:scale-105 ${slot.previous ? "teaser-fade-in" : ""}`}
                   />
                 </div>
               ))}
